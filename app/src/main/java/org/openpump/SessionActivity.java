@@ -29181,6 +29181,7 @@ public class SessionActivity extends Activity
             if (isHoldField(field))
                 box.setKeyListener(
                     android.text.method.DigitsKeyListener.getInstance("0123456789:"));
+            else Ui.takeDecimals(box);
             box.setTextColor(Ui.TEXT);
             box.setHint(paramTypeHint(field));
             Ui.dress(SessionActivity.this, Ui.dialog(SessionActivity.this)
@@ -29210,7 +29211,10 @@ public class SessionActivity extends Activity
                 return;
             }
             int raw = isPressureField(field)
-                    ? Model.Fmt.typedKpa(typed) : (int) Math.round(Math.abs(typed));
+                    ? Model.Fmt.typedKpa(typed) : TypedFigure.whole(typed);
+            String no = typedOutside(wizardEditFor(idx).work, field, raw,
+                Math.min(model.ceilKpa, wizardSaveCeilKpa()));
+            if (no != null) { toast(no); return; }
             if (isHoldField(field)) {
                 WizardEdit we = wizardEditFor(idx);
                 int capSec = we != null && (field == Tap.UH || field == Tap.UH2)
@@ -29219,6 +29223,8 @@ public class SessionActivity extends Activity
                 if (hint != null) toast(hint);
             }
             wizardApplyEdit(idx, field, raw);
+            int kept = paramValue(wizardEditFor(idx).work, field);
+            if (isPressureField(field) && kept < raw) toast(TypedFigure.underPull(kept));
             showReviewWizard();
         }
     }
@@ -32796,6 +32802,20 @@ public class SessionActivity extends Activity
         s.clamp(model.ceilKpa);
     }
 
+    /** Why a figure typed for a set is not taken, or null: past what Set#clamp keeps, `ceilKpa`
+     *  the ceiling it is kept under. A hold has its own words (Model#holdOverHint). */
+    private static String typedOutside(Model.Set s, int field, int raw, int ceilKpa) {
+        if (isHoldField(field)) return null;
+        if (isPressureField(field))
+            return TypedFigure.pressure(raw, field == Tap.UP || field == Tap.UP2 ? 1 : 0,
+                Math.max(1, Math.min(57, ceilKpa)));
+        if (field == Tap.SP || field == Tap.SP2) return TypedFigure.percent(raw, 5, 100);
+        if (field == Tap.STEPS)
+            return TypedFigure.outside(raw, 2, Proto.SLOTS, "2 steps", Proto.SLOTS + " steps");
+        return TypedFigure.seconds(raw, s.rest && s.fromPlan ? 1 : Model.Set.DUR_MIN_SEC,
+            Model.Set.RAMP_MAX_SEC);
+    }
+
     /** What the type-it dialog asks for, so the person knows which unit the box wants. */
     private String paramTypeHint(int field) {
         if (isPressureField(field)) return "kPa".equals(model.unit) ? "kPa" : model.unit;
@@ -32817,6 +32837,7 @@ public class SessionActivity extends Activity
         // Wave 2: a hold accepts the clock form ("5:00"), so its keypad needs the colon.
         if (isHoldField(field))
             e.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789:"));
+        else Ui.takeDecimals(e);
         e.setTextColor(Ui.TEXT);
         e.setHint(paramTypeHint(field));
         Ui.dress(this, Ui.dialog(this)
@@ -32852,7 +32873,9 @@ public class SessionActivity extends Activity
             // A pressure was typed in whatever unit the screen is SHOWING; Fmt owns the
             // conversion back to the kPa everything is stored in.
             int raw = isPressureField(field)
-                    ? Model.Fmt.typedKpa(typed) : (int) Math.round(Math.abs(typed));
+                    ? Model.Fmt.typedKpa(typed) : TypedFigure.whole(typed);
+            String no = typedOutside(s, field, raw, model.ceilKpa);
+            if (no != null) { toast(no); return; }
             // A HOLD OR DROP TIME ABOVE ONE BYTE — answered with the SHAPE's truth
             // (wave 2): a stitching hold says how it will be sent, a wire-bound one says
             // the wire's limit, and either way nothing is stored silently different.
@@ -32867,7 +32890,9 @@ public class SessionActivity extends Activity
             // and saying nothing leaves the row contradicting the box; the note is silent
             // whenever the two print the same, which is the ordinary case.
             if (isPressureField(field)) {
-                String snap = Model.Fmt.snapNote(typed, paramValue(s, field));
+                int kept = paramValue(s, field);
+                String snap = kept < raw ? TypedFigure.underPull(kept)
+                                         : Model.Fmt.snapNote(typed, kept);
                 if (snap != null) toast(snap);
             }
             if (manual) { Store.save(SessionActivity.this, model); showManual(); }
@@ -33646,6 +33671,7 @@ public class SessionActivity extends Activity
             final EditText e = new EditText(SessionActivity.this);
             e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                          | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            Ui.takeDecimals(e);
             e.setTextColor(Ui.TEXT);
             Ui.dress(SessionActivity.this, Ui.dialog(SessionActivity.this)
                 .setTitle("Repetition " + rep)
@@ -33668,8 +33694,17 @@ public class SessionActivity extends Activity
             catch (NumberFormatException ex) { toast("Not a number \u2014 nothing changed"); return; }
             // Pressure comes back through Fmt, exactly as the set editor's own typed
             // values do - one conversion, in the class that owns the constant.
-            vals[field] = field <= 1 ? Model.Fmt.typedKpa(typed)
-                                     : (int) Math.round(Math.abs(typed));
+            int raw = field <= 1 ? Model.Fmt.typedKpa(typed) : TypedFigure.whole(typed);
+            // The limits SaveRepTap keeps, said instead of set.
+            String no = field <= 1 ? TypedFigure.pressure(raw, field == 0 ? 1 : 0, model.ceilKpa)
+                      : field == 4 ? TypedFigure.percent(raw, 5, 100)
+                      : TypedFigure.seconds(raw, field == 2 ? 1 : 0, 255);
+            if (no != null) { toast(no); return; }
+            if (field == 1 && raw >= vals[0]) {
+                raw = Math.max(0, vals[0] - 1);
+                toast(TypedFigure.underPull(raw));
+            }
+            vals[field] = raw;
             // Written straight through, so the sheet does not have to be reopened to see
             // it: Save is what commits, and this is what Save will commit.
             new SaveRepTap(setId, rep, vals).onClick(null, 0);
@@ -35232,6 +35267,7 @@ public class SessionActivity extends Activity
             final EditText e = new EditText(SessionActivity.this);
             e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                          | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            Ui.takeDecimals(e);
             e.setTextColor(Ui.TEXT);
             e.setHint(TypedField.hint(field));
             // THE RANGE IS STATED HERE and nowhere else. It used to ride along in the row's
@@ -35314,7 +35350,9 @@ public class SessionActivity extends Activity
         }
         double cm = TypedField.isLength(field) ? Model.Fmt.typedCm(typed) : 0;
         int kpa = TypedField.isPressure(field) ? Model.Fmt.typedKpa(typed) : 0;
-        int whole = (int) Math.round(Math.abs(typed));
+        int whole = TypedFigure.whole(typed);
+        String no = typedAppOutside(field, cm, kpa, whole);
+        if (no != null) { toast(no); return; }
         if (TypedField.isLogRow(field)) {
             // The SAME clamp the row's −/+ uses (clamp1, by metric), so a typed value can
             // never be one the stepper would refuse.
@@ -35375,6 +35413,33 @@ public class SessionActivity extends Activity
                 return;
             default:
                 return;
+        }
+    }
+
+    /** Why a figure typed on a measurement or a setting is not taken, or null: past the range
+     *  its − / + stop at. */
+    private String typedAppOutside(int field, double cm, int kpa, int whole) {
+        if (TypedField.isLength(field)) {
+            boolean gir = TypedField.isLogRow(field)
+                ? Meas.LOG_ROWS[field - TypedField.LOG_ROW_BASE].girth
+                : field == TypedField.MEAS_GIR || field == TypedField.AFTER_GIR
+                  || field == TypedField.ED_GIR;
+            return TypedFigure.cm(cm, 5.0, gir ? 25.0 : 30.0);
+        }
+        switch (field) {
+            case TypedField.CEIL:
+                return TypedFigure.pressure(kpa, 7, 57);
+            case TypedField.SEAL_KPA:
+                return TypedFigure.pressure(kpa, 5, Math.max(5, Math.min(57, model.ceilKpa)));
+            case TypedField.SEAL_HOLD:
+                return TypedFigure.seconds(whole, Model.SEAL_CHECK_HOLD_MIN_S, 120);
+            case TypedField.OFFER_KPA:
+                return TypedFigure.outside(kpa, Model.Fmt.OFFER_MIN_KPA, Model.Fmt.OFFER_MAX_KPA,
+                    Model.Fmt.mag(Model.Fmt.OFFER_MIN_KPA), Model.Fmt.mag(Model.Fmt.OFFER_MAX_KPA));
+            case TypedField.OFFER_PCT:
+                return TypedFigure.percent(whole, 5, 50);
+            default:
+                return null;
         }
     }
 

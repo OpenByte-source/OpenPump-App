@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-C8FF3D?style=flat-square&labelColor=0b0e13"></a>
   <img alt="Android 7.0 or newer" src="https://img.shields.io/badge/android-7.0%2B-F0A63C?style=flat-square&labelColor=0b0e13">
   <img alt="No account, no server, no analytics" src="https://img.shields.io/badge/data-stays%20on%20your%20phone-9ba5b2?style=flat-square&labelColor=0b0e13">
-  <a href="https://github.com/OpenByte-source/OpenPump-App/releases/latest"><img alt="Latest release: 0.10.0" src="https://img.shields.io/badge/release-0.10.0-5d6776?style=flat-square&labelColor=0b0e13"></a>
+  <a href="https://github.com/OpenByte-source/OpenPump-App/releases/latest"><img alt="Latest release: 0.10.2" src="https://img.shields.io/badge/release-0.10.2-5d6776?style=flat-square&labelColor=0b0e13"></a>
 </p>
 
 <p align="center">
@@ -170,7 +170,7 @@ wording goes neutral.
 
 ### If you just want to use it
 
-**Download:** [OpenPump 0.10.0](https://github.com/OpenByte-source/OpenPump-App/releases/download/v0.10.0/OpenPump-0.10.0.apk), under 2 MB, for Android 7.0 or newer. Every version, with its release notes and checksum, is on the [Releases page](https://github.com/OpenByte-source/OpenPump-App/releases). Your phone will ask you to allow installs from your browser.
+**Download:** [OpenPump 0.10.2](https://github.com/OpenByte-source/OpenPump-App/releases/download/v0.10.2/OpenPump-0.10.2.apk), under 2 MB, for Android 7.0 or newer. Every version, with its release notes and checksum, is on the [Releases page](https://github.com/OpenByte-source/OpenPump-App/releases). Your phone will ask you to allow installs from your browser.
 
 **Is it really from us?** Every release is signed with the same key. Its certificate's SHA-256 fingerprint is:
 
@@ -178,7 +178,7 @@ wording goes neutral.
 A2:77:B6:8A:88:AA:CE:C9:D9:13:7E:49:2E:DD:D2:B1:41:D0:37:56:F0:C7:14:3D:44:1E:08:2A:E8:43:40:2D
 ```
 
-Check a download with `apksigner verify --print-certs OpenPump-0.10.0.apk` (from the Android SDK's build-tools): the SHA-256 digest must match.
+Check a download with `apksigner verify --print-certs OpenPump-0.10.2.apk` (from the Android SDK's build-tools): the SHA-256 digest must match.
 
 **Built it yourself before?** That build was signed with a debug key, so the release can't install over it. Back up first (**Settings › Device & developer › Developer options**, code 0000, **› Backup & restore**), uninstall, install the release, then restore.
 

@@ -74,6 +74,10 @@ tasks.test {
     inputs.file(rootProject.file("docs/trainer-guide.md"))
         .withPropertyName("trainerGuide")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // TypedBoxesTest reads the app's sources, so an edit there alone re-runs the tests too.
+    inputs.dir(rootProject.file("app/src/main/java"))
+        .withPropertyName("appSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 /* ---- Re-check a session journal a phone sent ------------------------------------------

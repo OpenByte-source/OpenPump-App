@@ -1727,6 +1727,7 @@ final class SettingsScreen {
             final EditText e = new EditText(a);
             e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                          | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            Ui.takeDecimals(e);
             e.setTextColor(Ui.TEXT);
             e.setHint(Model.Fmt.lenUnit());
             Ui.dress(a, Ui.dialog(a)
@@ -3263,6 +3264,7 @@ final class SettingsScreen {
     private void askRepCueNumber() {
         final EditText e = new EditText(a);
         e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        Ui.takeDecimals(e);   // so "2.5" is refused below, not read as 25
         e.setTextColor(Ui.TEXT);
         e.setHint("1 to " + RepCue.MAX);
         Ui.dress(a, Ui.dialog(a)
@@ -3291,6 +3293,8 @@ final class SettingsScreen {
                 for (int i = 0; i < raw.length() && digits; i++)
                     if (raw.charAt(i) < '0' || raw.charAt(i) > '9') digits = false;
                 a.toast(digits ? ("A repetition is 1 to " + RepCue.MAX + " — nothing changed")
+                               : raw.indexOf('.') >= 0 || raw.indexOf(',') >= 0
+                               ? "A whole number — nothing changed"
                                : "Not a number — nothing changed");
                 return;
             }

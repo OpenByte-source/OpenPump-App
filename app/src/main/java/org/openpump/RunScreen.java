@@ -2507,7 +2507,10 @@ final class RunScreen {
             // the typed figure lands on top of it (LiveEdit#needsSeed).
             a.seedOverrideIfIdle();
             final EditText e = new EditText(a);
+            // A decimal is taken: a box for whole numbers drops the point without a word, so
+            // "8,5" became 85.
             e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            Ui.takeDecimals(e);
             e.setTextColor(Ui.TEXT);
             e.setHint(label);
             Ui.dress(a, a.holdRunSheet(Ui.dialog(a)
@@ -2552,9 +2555,22 @@ final class RunScreen {
             try {
                 // Typed in whatever unit the app is DISPLAYING, so a pressure comes back
                 // through the same converter every other typed pressure uses.
-                int raw = Integer.parseInt(e.getText().toString().trim());
-                if (field == OvSlide.UP || field == OvSlide.LO
-                    || field == OvSlide.E_UP || field == OvSlide.E_LO) raw = Math.abs(raw);
+                String text = e.getText().toString();
+                boolean pressure = field == OvSlide.UP || field == OvSlide.LO
+                    || field == OvSlide.E_UP || field == OvSlide.E_LO;
+                boolean time = !pressure && field != OvSlide.SP && field != OvSlide.E_SP;
+                // A time is whole seconds: "1.5" is refused, not read as 2 or 15.
+                String no = time && (text.indexOf('.') >= 0 || text.indexOf(',') >= 0)
+                    ? "A whole number — nothing changed" : null;
+                int raw = 0;
+                if (no == null) {
+                    raw = TypedFigure.typed(text, pressure);
+                    no = typedOutside(field, raw);
+                }
+                if (no != null) {
+                    if (fromSheet) sheetSay(no, true); else a.toast(no);
+                    return;
+                }
                 setOverrideField(field, raw);
                 fillOverrideSheet();
                 if (!isRampEndField(field)) overrideChanged();
@@ -2564,6 +2580,20 @@ final class RunScreen {
                 if (fromSheet) sheetSay("Not a number — nothing changed", true);
                 else a.toast("Not a number — nothing changed");
             }
+        }
+    }
+
+    /** Why a figure typed on the sheet is not taken, or null: past what its slider can reach. */
+    private String typedOutside(int field, int raw) {
+        switch (field) {
+            case OvSlide.UP:   return TypedFigure.pressure(raw, 0, sheetPullCap());
+            case OvSlide.LO:   return TypedFigure.pressure(raw, 0, sheetDropCap());
+            case OvSlide.E_UP: return TypedFigure.pressure(raw, 0, sheetEndPullCap());
+            case OvSlide.E_LO: return TypedFigure.pressure(raw, 0, sheetEndDropCap());
+            case OvSlide.UH:   return TypedFigure.seconds(raw, 1, 255);
+            case OvSlide.LH: case OvSlide.E_UH: case OvSlide.E_LH:
+                               return TypedFigure.seconds(raw, 0, 255);
+            default:           return TypedFigure.percent(raw, 0, 100);
         }
     }
 

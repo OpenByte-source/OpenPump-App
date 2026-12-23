@@ -1413,7 +1413,7 @@ public final class Model {
         }
 
         public static int typedKpa(double shown) {
-            return (int) Math.round(unconv(Math.abs(shown)));
+            return TypedFigure.whole(unconv(Math.abs(shown)));
         }
 
         /**
@@ -1449,7 +1449,7 @@ public final class Model {
          * remark \u2014 a message on every typed value is a message nobody reads.
          */
         public static String snapNote(double typed, int storedKpa) {
-            String want = String.format(Locale.US, "%.1f", conv(Math.abs(typed)));
+            String want = String.format(Locale.US, "%.1f", Math.abs(typed));   // already in the unit on screen
             String got  = String.format(Locale.US, "%.1f", conv(storedKpa));
             if (want.equals(got)) return null;
             return want + " is not on the wire \u2014 set to " + got + " "
