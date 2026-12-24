@@ -1046,6 +1046,15 @@ public final class Ui {
         lastDressedBy = null;
     }
 
+    /** The caller's box takes a decimal, written with a point or a comma. Android's own decimal
+     *  box drops the comma without a word ("8,5" became 85). Called after the box has its input
+     *  type; the keyboard asked for stays the number one. */
+    static void takeDecimals(android.widget.EditText e) {
+        e.setKeyListener(android.text.method.DigitsKeyListener.getInstance(TypedFigure.DECIMAL_KEYS));
+        e.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                        | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+    }
+
     public static void dress(Activity a, android.app.AlertDialog d) {
         if (d == null) return;
         lastDressed = d;

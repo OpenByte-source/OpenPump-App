@@ -4,6 +4,18 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.2] — 2026-12-24
+
+Installs over 0.10.0 and 0.10.1; nothing to back up or move.
+
+### Fixed
+
+- A typed decimal is read as you typed it. On a phone whose keyboard types a comma, "8,5" was read
+  as 85, and on the run screen's adjust sheet a point was lost too, so a pull or the safety ceiling
+  could go to the highest allowed. A figure outside its range is now refused, and the adjust sheet
+  reads a pressure in the unit on screen (it took the number as kPa).
+- If you typed a pull or your safety ceiling with a comma, check it once after updating.
+
 ## [0.10.1] — 2026-11-12
 
 Installs over 0.10.0; nothing to back up or move.
